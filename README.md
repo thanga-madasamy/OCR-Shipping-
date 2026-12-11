@@ -44,6 +44,20 @@ py -3 -m venv .venv
    **NOT OK** (with the reasons listed) or **REVIEW REQUIRED** (nothing found for a kit).
 4. **History** page: every verification with filters, CSV/Excel export, and re-open.
 
+## Master data freshness (24-hour rule)
+
+Master data must be refreshed every 24 hours. When the last import is older than that, every
+page shows a red **"Master data is out of date"** banner, the sidebar status turns red, the
+operator gets a warning when starting a verification, and the result card notes that the check
+used out-of-date master data. Change the limit on **Master data → Freshness and automatic
+refresh** (default 24 h, or set `KBV_MASTER_MAX_AGE_HOURS`).
+
+**Automatic refresh (optional):** enter the full path of the master file the SAP export writes
+(e.g. `D:\SAP\Exports\VL02N.xlsx`) and press **Save**. The app checks that file every 15 minutes
+(`KBV_MASTER_CHECK_MINUTES`) and re-imports it whenever it changes, using the column matching of
+the last manual import. **Import now** forces an import. If the file is not refreshed, the
+24-hour alert still fires.
+
 ## OCR
 
 [RapidOCR](https://github.com/RapidAI/RapidOCR) runs PP-OCR models on ONNX Runtime locally.

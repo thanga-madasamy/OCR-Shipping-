@@ -22,6 +22,7 @@ from excel_service import read_excel_columns, import_mapped_excel, guess_mapping
 from kit_label_service import analyse_workbook
 from reconciliation_service import reconcile, compare_documents
 from report_service import export_reconciliation
+import master_sync
 
 app = Flask(__name__, template_folder="app/templates", static_folder="app/static")
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_MB * 1024 * 1024
@@ -216,7 +217,7 @@ workbook_id,sheet_id,source_rows_json,source_cells_json,fields_json,review_flags
 
 @app.context_processor
 def inject_ocr_status():
-    return {"ocr_status": OCR.health()}
+    return {"ocr_status": OCR.health(), "master_status": master_sync.freshness(), "config": config}
 
 @app.after_request
 def security_headers(response):
@@ -385,6 +386,44 @@ def upload_master():
                     "row_count": len(frame), "upload_path": path.name,
                     "fields": MASTER_FIELDS, "required": list(REQUIRED_FIELDS),
                     "suggested_mapping": guess_mapping(columns)})
+
+@app.get("/api/master/status")
+def master_status_api():
+    return jsonify(master_sync.freshness())
+
+@app.post("/api/master/settings")
+def master_settings():
+    """Save the automatic-refresh file and the maximum age of master data (hours)."""
+    body = request.get_json(silent=True) or {}
+    auto_file = str(body.get("auto_file", "")).strip().strip('"')
+    try:
+        max_age = float(body.get("max_age_hours", config.MASTER_MAX_AGE_HOURS))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Maximum age must be a number of hours."}), 400
+    if not 1 <= max_age <= 24 * 30:
+        return jsonify({"error": "Maximum age must be between 1 and 720 hours."}), 400
+    if auto_file:
+        path = Path(auto_file)
+        if path.suffix.lower() not in (".xlsx", ".xls", ".csv"):
+            return jsonify({"error": "The master file must be an .xlsx, .xls or .csv file."}), 400
+        if not path.is_file():
+            return jsonify({"error": f"File not found: {auto_file}. Check the full path (e.g. D:\\SAP\\VL02N.xlsx)."}), 400
+    conn = get_db()
+    previous = master_sync.get_setting(conn, "master_auto_file", "")
+    master_sync.set_setting(conn, "master_auto_file", auto_file)
+    master_sync.set_setting(conn, "master_max_age_hours", max_age)
+    if auto_file != previous:
+        master_sync.set_setting(conn, "master_auto_mtime", "")  # new file: import it on the next check
+    conn.commit()
+    conn.close()
+    result = master_sync.sync_master_file() if auto_file else None
+    return jsonify({"status": master_sync.freshness(), "sync": result})
+
+@app.post("/api/master/sync")
+def master_sync_now():
+    result = master_sync.sync_master_file(force=True)
+    code = 400 if result["status"] in ("disabled", "error") else 200
+    return jsonify({**result, "status_detail": master_sync.freshness()}), code
 
 @app.post("/api/master/<int:record_id>/delete")
 def delete_master(record_id):
@@ -563,25 +602,7 @@ def import_master():
     except Exception as exc:
         return jsonify({"error": str(exc)}), 422
     conn = get_db()
-    duplicates = 0
-    for record in records:
-        existing = conn.execute(
-            """SELECT id FROM master_records
-WHERE UPPER(TRIM(order_number))=? AND UPPER(TRIM(kit_part_number))=?""",
-            (record["order_number"].upper(), record["kit_part_number"].upper()),
-        ).fetchone()
-        if existing:
-            duplicates += 1
-            conn.execute("""UPDATE master_records SET model_number=?,expected_box_quantity=?,batch_number=?,
-material_number=?,description=?,demo=? WHERE id=?""",
-                         (record["model_number"], record["expected_box_quantity"], record["batch_number"],
-                          record["material_number"], record["description"], record["demo"], existing["id"]))
-        else:
-            conn.execute("""INSERT INTO master_records(order_number,kit_part_number,model_number,
-expected_box_quantity,batch_number,material_number,description,demo)
-VALUES(?,?,?,?,?,?,?,?)""", (record["order_number"], record["kit_part_number"], record["model_number"],
-                                 record["expected_box_quantity"], record["batch_number"], record["material_number"],
-                                 record["description"], record["demo"]))
+    duplicates = master_sync.save_master_records(conn, records)
     conn.execute("INSERT INTO master_import_history(filename,record_count,mapping_json,duplicate_count,status) VALUES(?,?,?,?,?)",
                  (path.name.split("_", 1)[-1], len(records), json.dumps(body["mapping"]), duplicates, "imported"))
     conn.commit()
@@ -1137,4 +1158,5 @@ def system_page():
     return render_template("system.html", health=OCR.health())
 
 if __name__ == "__main__":
+    master_sync.start_scheduler()
     app.run(host=config.HOST, port=config.PORT, debug=False)

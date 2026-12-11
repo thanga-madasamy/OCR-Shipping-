@@ -24,7 +24,11 @@
     </nav>
     <div class="sidebar-foot">
       <div class="status-line"><span class="dot {{ 'ok' if ocr_status.ready else 'bad' }}"></span>{{ 'OCR engine ready' if ocr_status.ready else 'OCR engine offline' }}</div>
-      <div style="margin-top:4px">Runs locally · no data leaves this PC</div>
+      <div class="status-line" style="margin-top:8px" id="master-side">
+        <span class="dot {{ 'ok' if master_status.ok else 'bad' }}"></span>
+        <span>{% if not master_status.has_data %}No master data{% elif master_status.stale %}Master data out of date{% else %}Master data {{ '%.0f' % master_status.age_hours }} h old{% endif %}</span>
+      </div>
+      <div style="margin-top:6px">Runs locally · no data leaves this PC</div>
     </div>
   </aside>
 
@@ -37,6 +41,11 @@
       <div class="header-actions">{% block actions %}{% endblock %}</div>
     </header>
     <main class="content">
+      <div class="banner bad {{ '' if master_status.stale else 'hidden' }}" id="master-alert" role="alert">
+        {{ icon("alert", 22) }}
+        <div class="grow"><b>Master data is out of date.</b> <span id="master-alert-text">{{ master_status.message }}</span></div>
+        <a class="btn secondary" href="{{ url_for('master_page') }}">{{ icon("database", 16) }} Update master data</a>
+      </div>
       {% block content %}{% endblock %}
     </main>
   </div>

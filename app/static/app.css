@@ -283,6 +283,8 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--primary); 
 /* ---------- Banner ---------- */
 .banner { display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-radius: var(--radius); margin-bottom: 20px; border: 1px solid var(--warn-border); background: var(--warn-bg); color: var(--warn); }
 .banner .grow { flex: 1; color: var(--text); }
+.banner.bad { border-color: var(--bad-border); background: var(--bad-bg); color: var(--bad); border-left: 4px solid var(--bad); }
+.banner.bad b { color: var(--bad); }
 
 /* ---------- Definition list (system page) ---------- */
 .dl { display: grid; grid-template-columns: 200px 1fr; }

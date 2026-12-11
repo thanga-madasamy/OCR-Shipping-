@@ -4,6 +4,30 @@
 {% block heading %}Master data{% endblock %}
 {% block subtitle %}Orders and kits the documents are checked against. Import from Excel (e.g. SAP VL02N export).{% endblock %}
 {% block content %}
+<section class="card" id="freshness-card">
+  <div class="card-head">
+    <div><h2>{{ icon("history", 18) }} Freshness and automatic refresh</h2>
+      <p>Operators are alerted when master data is older than the limit below.</p></div>
+    <span id="fresh-badge" class="badge {{ 'ok' if master_status.ok else 'bad' }}">{{ 'Up to date' if master_status.ok else ('No data' if not master_status.has_data else 'Out of date') }}</span>
+  </div>
+  <div class="card-body">
+    <div class="dl" style="margin-bottom:20px">
+      <div class="k">Last import</div><div id="fresh-last">{{ master_status.last_import_local or '—' }}{% if master_status.age_hours is not none %} <span class="muted">· {{ '%.1f' % master_status.age_hours }} hours ago</span>{% endif %}</div>
+      <div class="k">Automatic refresh</div><div id="fresh-auto">{% if master_status.auto_enabled %}On · checks every {{ config.MASTER_CHECK_INTERVAL_MINUTES|int }} min and imports when the file changes{% else %}Off{% endif %}</div>
+      <div class="k">Last automatic check</div><div id="fresh-sync">{% if master_status.last_sync %}{{ master_status.last_sync }} · {{ master_status.last_sync_result }}{% else %}—{% endif %}</div>
+    </div>
+    <div class="row">
+      <div class="field" style="width:200px"><label for="max-age">Alert when older than (hours)</label>
+        <input type="text" inputmode="decimal" id="max-age" value="{{ '%g' % master_status.max_age_hours }}"></div>
+      <div class="field grow"><label for="auto-file">Master file to re-import automatically (optional)</label>
+        <div class="input-icon">{{ icon("file", 16) }}<input type="text" id="auto-file" value="{{ master_status.auto_file }}" placeholder="Full path, e.g. D:\SAP\Exports\VL02N.xlsx — leave empty to import by hand"></div></div>
+      <button id="btn-save-settings">{{ icon("check", 16) }} Save</button>
+      <button class="secondary" id="btn-sync-now" {{ '' if master_status.auto_enabled else 'disabled' }}>{{ icon("upload", 16) }} Import now</button>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">Automatic import uses the column matching from the last manual import. Do one manual import of the file below first so the columns are set correctly.</p>
+  </div>
+</section>
+
 <section class="card">
   <div class="card-head">
     <div><h2><span class="step-num">1</span> Upload master Excel</h2><p>.xlsx, .xls or .csv · the header row is found automatically.</p></div>

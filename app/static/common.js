@@ -70,6 +70,37 @@ function statusClass(status) {
   return "warn";
 }
 
+// ---------- Master data freshness (alert the operator when it is too old) ----------
+let MASTER_STATUS = null;
+let masterAlertShown = false;
+
+function applyMasterStatus(status) {
+  MASTER_STATUS = status;
+  const alert = $("#master-alert");
+  if (alert) {
+    alert.classList.toggle("hidden", !status.stale);
+    $("#master-alert-text").textContent = status.message;
+  }
+  const side = $("#master-side");
+  if (side) {
+    $(".dot", side).className = `dot ${status.ok ? "ok" : "bad"}`;
+    $("span:last-child", side).textContent = !status.has_data ? "No master data"
+      : status.stale ? "Master data out of date" : `Master data ${Math.round(status.age_hours)} h old`;
+  }
+  // Became stale while the page was open: tell the operator once.
+  if (status.stale && !masterAlertShown && document.visibilityState === "visible") {
+    masterAlertShown = true;
+    if (window.__masterWasFresh) toast(status.message, true);
+  }
+  if (!status.stale) { masterAlertShown = false; window.__masterWasFresh = true; }
+}
+
+async function refreshMasterStatus() {
+  try { applyMasterStatus(await api("/api/master/status")); } catch (_) { /* offline: keep last state */ }
+}
+refreshMasterStatus();
+setInterval(refreshMasterStatus, 5 * 60 * 1000);
+
 function badge(status) {
   return `<span class="badge ${statusClass(status)}">${esc(status || "—")}</span>`;
 }

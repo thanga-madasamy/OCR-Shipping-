@@ -144,6 +144,10 @@ CREATE TABLE IF NOT EXISTS kit_label_records(
     selected INTEGER DEFAULT 0,
     master_record_id INTEGER
 );
+CREATE TABLE IF NOT EXISTS app_settings(
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
 CREATE INDEX IF NOT EXISTS idx_master_keys ON master_records(order_number, kit_part_number);
 CREATE INDEX IF NOT EXISTS idx_boxes_session ON box_records(session_id, document_type);
 CREATE INDEX IF NOT EXISTS idx_fields_session ON extracted_fields(session_id);

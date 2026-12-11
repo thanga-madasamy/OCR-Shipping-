@@ -59,6 +59,26 @@ async function deleteRow(id, button) {
   });
 }
 
+// ---------- Freshness settings ----------
+async function saveSettings() {
+  const data = await api("/api/master/settings", {
+    json: { auto_file: $("#auto-file").value.trim(), max_age_hours: $("#max-age").value.trim() },
+  });
+  applyMasterStatus(data.status);
+  toast(data.sync ? `Settings saved. ${data.sync.message}` : "Settings saved. Automatic refresh is off.");
+  setTimeout(() => location.reload(), 1200);
+}
+
+async function syncNow() {
+  const data = await api("/api/master/sync", { method: "POST" });
+  applyMasterStatus(data.status_detail);
+  toast(data.message);
+  setTimeout(() => location.reload(), 1200);
+}
+
+$("#btn-save-settings").addEventListener("click", e => busy(e.currentTarget, "Saving", saveSettings));
+$("#btn-sync-now").addEventListener("click", e => busy(e.currentTarget, "Importing", syncNow));
+
 const drop = $("#master-drop");
 $("#master-file").addEventListener("change", e => readFile(e.currentTarget.files[0]));
 drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("dragover"); });

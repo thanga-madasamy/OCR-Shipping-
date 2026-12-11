@@ -19,6 +19,11 @@ LOCALDOC_FONT_FILE = os.environ.get("ZF_FONT_FILE")
 HOST = "127.0.0.1"
 PORT = 5000
 MAX_UPLOAD_MB = 100
+# Master data freshness: operators are alerted when the last master import is older
+# than this (editable on the Master data page; this is the default).
+MASTER_MAX_AGE_HOURS = float(os.environ.get("KBV_MASTER_MAX_AGE_HOURS", 24))
+# Automatic master refresh: how often the configured master file is checked for changes.
+MASTER_CHECK_INTERVAL_MINUTES = float(os.environ.get("KBV_MASTER_CHECK_MINUTES", 15))
 RENDER_DPI = 150
 
 for directory in (DATA_DIR, UPLOAD_DIR, REPORT_DIR, LOG_DIR, PADDLE_DET_MODEL_DIR, PADDLE_REC_MODEL_DIR):

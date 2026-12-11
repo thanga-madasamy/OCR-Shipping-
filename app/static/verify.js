@@ -26,6 +26,8 @@ async function ensureSession(masterIds = []) {
     throw new Error("Enter the operator name first.");
   }
   localStorage.setItem("kbv-operator", details.assigned_by);
+  await refreshMasterStatus();
+  if (MASTER_STATUS?.stale) toast(`Warning: ${MASTER_STATUS.message}`, true);
   const data = await api("/api/sessions", { json: { ...details, master_record_ids: masterIds } });
   sessionId = data.id;
   history.replaceState(null, "", `/?session=${sessionId}`);
@@ -275,6 +277,7 @@ function renderResults() {
       <div class="v-icon">${icon(cls === "ok" ? "check" : cls === "bad" ? "x" : "alert", 32)}</div>
       <div><div class="v-title">${esc(overall)}</div><div class="v-text">${text}</div>${dispatchNote}</div>
     </div>
+    ${MASTER_STATUS?.stale ? `<div class="inline-alert bad" style="margin:-8px 0 24px">${icon("alert", 16)}<div><b>Checked against out-of-date master data.</b> ${esc(MASTER_STATUS.message)} Ask the supervisor before approving dispatch.</div></div>` : ""}
     ${renderComparison(session.comparison)}
     <div class="section-title">${icon("database", 16)} Against master data</div>
     <div class="table-wrap"><table>
