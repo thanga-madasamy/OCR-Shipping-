@@ -1,0 +1,18 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Runtime data (database, uploaded scans, generated reports, logs)
+data/
+uploads/
+reports/
+logs/
+models/
+
+# Local tooling
+.claude/
+
+# Real master data exports stay local
+sample_data/VL02N*.xls*
