@@ -6,14 +6,30 @@ function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+// Same icon set as templates/_icons.html.
+const ICONS = {
+  check: '<path d="M20 6L9 17l-5-5"/>',
+  x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+  upload: '<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  compare: '<path d="M8 3v18"/><path d="M16 3v18"/><path d="M3 8h5M3 16h5M16 8h5M16 16h5"/>',
+  database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+};
+function icon(name, size = 18) {
+  return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+}
+
 let toastTimer;
 function toast(message, isError = false) {
   const el = $("#toast");
-  el.textContent = message;
+  el.innerHTML = `${icon(isError ? "alert" : "check", 20)}<div>${esc(message)}</div>`;
   el.className = "toast" + (isError ? " error" : "");
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, isError ? 7000 : 3500);
+  toastTimer = setTimeout(() => { el.hidden = true; }, isError ? 7000 : 4000);
 }
 
 async function api(url, options = {}) {
@@ -28,7 +44,7 @@ async function api(url, options = {}) {
   try {
     response = await fetch(url, opts);
   } catch (err) {
-    throw new Error("Cannot reach the server. Is the application running?");
+    throw new Error("Cannot reach the application. Is run_app.bat still running?");
   }
   let data = {};
   try { data = await response.json(); } catch (_) { /* non-JSON */ }
@@ -48,8 +64,9 @@ async function busy(button, label, fn) {
 
 function statusClass(status) {
   const s = String(status || "").toUpperCase();
-  if (s === "OK" || s === "READY TO DISPATCH" || s === "APPROVED") return "ok";
-  if (s === "NOT OK" || s === "BLOCKED") return "bad";
+  if (s === "OK" || s === "READY TO DISPATCH" || s === "APPROVED" || s === "MATCH") return "ok";
+  if (s === "NOT OK" || s === "BLOCKED" || s === "MISMATCH") return "bad";
+  if (s === "PENDING" || s === "—" || !s) return "neutral";
   return "warn";
 }
 

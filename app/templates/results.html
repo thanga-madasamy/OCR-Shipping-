@@ -1,38 +1,51 @@
 {% extends "base.html" %}
-{% block title %}History · Kit Box Verification{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}History · KitVerify{% endblock %}
+{% block heading %}Verification history{% endblock %}
+{% block subtitle %}Every verification with its result and dispatch decision.{% endblock %}
+{% block actions %}
+  <a class="btn secondary" id="exp-xlsx" href="/api/history/export/xlsx">{{ icon("download", 16) }} Export Excel</a>
+  <a class="btn secondary" id="exp-csv" href="/api/history/export/csv">{{ icon("download", 16) }} Export CSV</a>
+{% endblock %}
 {% block content %}
-<h1>Verification history</h1>
-<section class="panel">
-  <form id="filters" class="row">
-    <div class="grow"><label for="f-search">Search</label><input type="search" id="f-search" name="search" placeholder="Order, kit part, operator, CM…"></div>
-    <div><label for="f-date">Date</label><input type="date" id="f-date" name="date"></div>
-    <div><label for="f-result">Result</label>
-      <select id="f-result" name="result"><option value="">All</option><option>READY TO DISPATCH</option><option>NOT OK</option><option>REVIEW REQUIRED</option></select></div>
-    <div><label for="f-method">Method</label>
-      <select id="f-method" name="method"><option value="">All</option><option>OCR</option><option>MANUAL</option><option>MIXED</option></select></div>
-    <a class="btn secondary" id="exp-xlsx" href="/api/history/export/xlsx">Export Excel</a>
-    <a class="btn secondary" id="exp-csv" href="/api/history/export/csv">Export CSV</a>
-  </form>
+{% macro cls(s) %}{{ 'ok' if s in ('READY TO DISPATCH', 'APPROVED') else ('bad' if s in ('NOT OK', 'BLOCKED') else ('neutral' if s == 'PENDING' else 'warn')) }}{% endmacro %}
+<section class="card">
+  <div class="card-body">
+    <form id="filters" class="row">
+      <div class="grow field"><label for="f-search">Search</label>
+        <div class="input-icon">{{ icon("search", 16) }}<input type="search" id="f-search" name="search" placeholder="Order, kit part, operator, CM…"></div></div>
+      <div class="field"><label for="f-date">Date</label><input type="date" id="f-date" name="date"></div>
+      <div class="field"><label for="f-result">Result</label>
+        <select id="f-result" name="result"><option value="">All results</option><option>READY TO DISPATCH</option><option>NOT OK</option><option>REVIEW REQUIRED</option></select></div>
+      <div class="field"><label for="f-method">Method</label>
+        <select id="f-method" name="method"><option value="">All methods</option><option>OCR</option><option>MANUAL</option><option>MIXED</option></select></div>
+    </form>
+  </div>
 </section>
-<section class="panel">
-  <div class="table-wrap" style="max-height:none">
-    <table id="history">
-      <thead><tr><th>#</th><th>Date</th><th>Operator</th><th>Shift</th><th>CM</th><th>Order</th><th>Kit part</th><th>Method</th><th>Result</th><th>Dispatch</th><th></th></tr></thead>
-      <tbody>
-      {% for s in sessions %}
-        <tr data-date="{{ (s.created_at or '')[:10] }}" data-result="{{ s.overall_status }}" data-method="{{ s.verification_method }}">
-          <td>{{ s.id }}</td><td class="small">{{ (s.created_at or '')[:16] }}</td><td>{{ s.assigned_by }}</td><td>{{ s.shift_name }}</td>
-          <td>{{ s.cm_number }}</td><td class="mono">{{ s.order_number }}</td><td class="mono" title="{{ s.name }}">{{ s.kit_part_number }}</td>
-          <td>{{ s.verification_method }}</td>
-          <td><span class="badge {{ 'ok' if s.overall_status == 'READY TO DISPATCH' else ('bad' if s.overall_status == 'NOT OK' else 'warn') }}">{{ s.overall_status }}</span></td>
-          <td><span class="badge {{ 'ok' if s.dispatch_status == 'APPROVED' else ('bad' if s.dispatch_status == 'BLOCKED' else 'warn') }}">{{ s.dispatch_status }}</span></td>
-          <td><a href="/?session={{ s.id }}">Open</a></td>
-        </tr>
-      {% else %}
-        <tr><td colspan="11" class="muted">No verifications yet.</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
+<section class="card">
+  <div class="card-body">
+    {% if sessions %}
+    <div class="table-wrap" style="max-height:none">
+      <table id="history">
+        <thead><tr><th>#</th><th>Date</th><th>Operator</th><th>Shift</th><th>CM</th><th>Order</th><th>Kit part</th><th>Method</th><th>Result</th><th>Dispatch</th><th></th></tr></thead>
+        <tbody>
+        {% for s in sessions %}
+          <tr data-date="{{ (s.created_at or '')[:10] }}" data-result="{{ s.overall_status }}" data-method="{{ s.verification_method }}">
+            <td class="subtle">{{ s.id }}</td><td class="small">{{ (s.created_at or '')[:16] }}</td><td>{{ s.assigned_by }}</td><td>{{ s.shift_name }}</td>
+            <td class="mono">{{ s.cm_number }}</td><td class="mono">{{ s.order_number or '' }}</td><td class="mono" title="{{ s.name }}"><b>{{ s.kit_part_number or '' }}</b></td>
+            <td><span class="tag">{{ s.verification_method }}</span></td>
+            <td><span class="badge {{ cls(s.overall_status) }}">{{ s.overall_status }}</span></td>
+            <td><span class="badge {{ cls(s.dispatch_status) }}">{{ s.dispatch_status }}</span></td>
+            <td><a class="btn ghost" href="/?session={{ s.id }}">Open</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div id="no-match" class="empty-state hidden"><div class="es-icon">{{ icon("search", 24) }}</div><h3>No matching verifications</h3>Change or clear the filters.</div>
+    {% else %}
+    <div class="empty-state"><div class="es-icon">{{ icon("history", 24) }}</div><h3>No verifications yet</h3><a href="{{ url_for('dashboard') }}">Start the first verification</a>.</div>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

@@ -1,25 +1,47 @@
-<!DOCTYPE html>
+{% from "_icons.html" import icon %}<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Kit Box Verification{% endblock %}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4fd8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8l-9-5-9 5 9 5 9-5z'/%3E%3Cpath d='M3 8v8l9 5 9-5V8'/%3E%3Cpath d='M12 13v8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">Kit Box Verification</div>
-  <nav>
-    <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">Verify</a>
-    <a href="{{ url_for('master_page') }}" class="{{ 'active' if request.endpoint == 'master_page' }}">Master data</a>
-    <a href="{{ url_for('results_page') }}" class="{{ 'active' if request.endpoint == 'results_page' }}">History</a>
-    <a href="{{ url_for('system_page') }}" class="{{ 'active' if request.endpoint == 'system_page' }}">System</a>
-  </nav>
-</header>
-<main>
-{% block content %}{% endblock %}
-</main>
-<div id="toast" class="toast" hidden></div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">{{ icon("logo", 20) }}</div>
+      <div><div class="brand-name">KitVerify</div><div class="brand-sub">Dispatch verification</div></div>
+    </div>
+    <nav class="nav" aria-label="Main">
+      <div class="nav-label">Operations</div>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">{{ icon("scan") }} Verify shipment</a>
+      <a href="{{ url_for('results_page') }}" class="{{ 'active' if request.endpoint == 'results_page' }}">{{ icon("history") }} History</a>
+      <div class="nav-label">Setup</div>
+      <a href="{{ url_for('master_page') }}" class="{{ 'active' if request.endpoint == 'master_page' }}">{{ icon("database") }} Master data</a>
+      <a href="{{ url_for('system_page') }}" class="{{ 'active' if request.endpoint == 'system_page' }}">{{ icon("cpu") }} System</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="status-line"><span class="dot {{ 'ok' if ocr_status.ready else 'bad' }}"></span>{{ 'OCR engine ready' if ocr_status.ready else 'OCR engine offline' }}</div>
+      <div style="margin-top:4px">Runs locally · no data leaves this PC</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="page-header">
+      <div>
+        <h1>{% block heading %}{% endblock %}</h1>
+        <p>{% block subtitle %}{% endblock %}</p>
+      </div>
+      <div class="header-actions">{% block actions %}{% endblock %}</div>
+    </header>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="{{ url_for('static', filename='common.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>

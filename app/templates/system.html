@@ -1,14 +1,19 @@
 {% extends "base.html" %}
-{% block title %}System · Kit Box Verification{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}System · KitVerify{% endblock %}
+{% block heading %}System status{% endblock %}
+{% block subtitle %}OCR engine and local storage.{% endblock %}
 {% block content %}
-<h1>System status</h1>
-<section class="panel">
-  <table>
-    <tr><th style="width:220px">OCR engine</th><td>{{ health.engine }}</td></tr>
-    <tr><th>Status</th><td><span class="badge {{ 'ok' if health.ready else 'bad' }}">{{ health.status }}</span></td></tr>
-    {% if health.load_seconds %}<tr><th>Model load time</th><td>{{ health.load_seconds }} s</td></tr>{% endif %}
-    {% if health.error %}<tr><th>Error</th><td class="mono small">{{ health.error }}</td></tr>{% endif %}
-  </table>
-  <p class="muted small">OCR runs entirely on this computer. No documents are sent anywhere.</p>
+<section class="card">
+  <div class="card-head"><div><h2>{{ icon("cpu", 18) }} OCR engine</h2></div>
+    <span class="badge {{ 'ok' if health.ready else 'bad' }}">{{ health.status }}</span></div>
+  <div class="card-body">
+    <div class="dl">
+      <div class="k">Engine</div><div>{{ health.engine }}</div>
+      {% if health.load_seconds %}<div class="k">Model load time</div><div>{{ health.load_seconds }} s</div>{% endif %}
+      {% if health.error %}<div class="k">Error</div><div class="mono small" style="color:var(--bad)">{{ health.error }}</div>{% endif %}
+      <div class="k">Privacy</div><div>Runs entirely on this computer. No document is sent anywhere.</div>
+    </div>
+  </div>
 </section>
 {% endblock %}

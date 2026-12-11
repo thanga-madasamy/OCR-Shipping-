@@ -214,6 +214,10 @@ workbook_id,sheet_id,source_rows_json,source_cells_json,fields_json,review_flags
         "sheets": response_sheets,
     }
 
+@app.context_processor
+def inject_ocr_status():
+    return {"ocr_status": OCR.health()}
+
 @app.after_request
 def security_headers(response):
     response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'self'"
@@ -904,7 +908,7 @@ WHERE f.session_id=? AND f.field_name!='ocr_text'""", (session_id,)).fetchall())
         }], "REVIEW REQUIRED"
     if not comparison["match"]:
         results.append({
-            "order_number": "", "kit_part_number": "Label vs customer document", "model_number": "",
+            "order_number": "", "kit_part_number": "Operator vs customer doc", "model_number": "",
             "expected_quantity": None, "internal_quantity": len(internal), "customer_quantity": len(customer),
             "missing_boxes": [], "duplicate_boxes": [], "invalid_boxes": [], "status": "NOT OK",
             "details": "; ".join(comparison["problems"]),
