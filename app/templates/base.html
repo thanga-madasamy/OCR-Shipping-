@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Kit Box Verification{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Kit Box Verification</div>
+  <nav>
+    <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">Verify</a>
+    <a href="{{ url_for('master_page') }}" class="{{ 'active' if request.endpoint == 'master_page' }}">Master data</a>
+    <a href="{{ url_for('results_page') }}" class="{{ 'active' if request.endpoint == 'results_page' }}">History</a>
+    <a href="{{ url_for('system_page') }}" class="{{ 'active' if request.endpoint == 'system_page' }}">System</a>
+  </nav>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<div id="toast" class="toast" hidden></div>
+<script src="{{ url_for('static', filename='common.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

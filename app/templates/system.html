@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}System · Kit Box Verification{% endblock %}
+{% block content %}
+<h1>System status</h1>
+<section class="panel">
+  <table>
+    <tr><th style="width:220px">OCR engine</th><td>{{ health.engine }}</td></tr>
+    <tr><th>Status</th><td><span class="badge {{ 'ok' if health.ready else 'bad' }}">{{ health.status }}</span></td></tr>
+    {% if health.load_seconds %}<tr><th>Model load time</th><td>{{ health.load_seconds }} s</td></tr>{% endif %}
+    {% if health.error %}<tr><th>Error</th><td class="mono small">{{ health.error }}</td></tr>{% endif %}
+  </table>
+  <p class="muted small">OCR runs entirely on this computer. No documents are sent anywhere.</p>
+</section>
+{% endblock %}

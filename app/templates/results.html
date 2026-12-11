@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}History · Kit Box Verification{% endblock %}
+{% block content %}
+<h1>Verification history</h1>
+<section class="panel">
+  <form id="filters" class="row">
+    <div class="grow"><label for="f-search">Search</label><input type="search" id="f-search" name="search" placeholder="Order, kit part, operator, CM…"></div>
+    <div><label for="f-date">Date</label><input type="date" id="f-date" name="date"></div>
+    <div><label for="f-result">Result</label>
+      <select id="f-result" name="result"><option value="">All</option><option>READY TO DISPATCH</option><option>NOT OK</option><option>REVIEW REQUIRED</option></select></div>
+    <div><label for="f-method">Method</label>
+      <select id="f-method" name="method"><option value="">All</option><option>OCR</option><option>MANUAL</option><option>MIXED</option></select></div>
+    <a class="btn secondary" id="exp-xlsx" href="/api/history/export/xlsx">Export Excel</a>
+    <a class="btn secondary" id="exp-csv" href="/api/history/export/csv">Export CSV</a>
+  </form>
+</section>
+<section class="panel">
+  <div class="table-wrap" style="max-height:none">
+    <table id="history">
+      <thead><tr><th>#</th><th>Date</th><th>Operator</th><th>Shift</th><th>CM</th><th>Order</th><th>Kit part</th><th>Method</th><th>Result</th><th>Dispatch</th><th></th></tr></thead>
+      <tbody>
+      {% for s in sessions %}
+        <tr data-date="{{ (s.created_at or '')[:10] }}" data-result="{{ s.overall_status }}" data-method="{{ s.verification_method }}">
+          <td>{{ s.id }}</td><td class="small">{{ (s.created_at or '')[:16] }}</td><td>{{ s.assigned_by }}</td><td>{{ s.shift_name }}</td>
+          <td>{{ s.cm_number }}</td><td class="mono">{{ s.order_number }}</td><td class="mono" title="{{ s.name }}">{{ s.kit_part_number }}</td>
+          <td>{{ s.verification_method }}</td>
+          <td><span class="badge {{ 'ok' if s.overall_status == 'READY TO DISPATCH' else ('bad' if s.overall_status == 'NOT OK' else 'warn') }}">{{ s.overall_status }}</span></td>
+          <td><span class="badge {{ 'ok' if s.dispatch_status == 'APPROVED' else ('bad' if s.dispatch_status == 'BLOCKED' else 'warn') }}">{{ s.dispatch_status }}</span></td>
+          <td><a href="/?session={{ s.id }}">Open</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="11" class="muted">No verifications yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='results.js') }}"></script>{% endblock %}

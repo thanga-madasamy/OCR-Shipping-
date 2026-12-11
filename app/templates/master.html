@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Master data · Kit Box Verification{% endblock %}
+{% block content %}
+<h1>Master data</h1>
+
+<section class="panel">
+  <h2><span class="step-no">1</span> Upload master Excel (e.g. SAP VL02N export)</h2>
+  <div class="row">
+    <input type="file" id="master-file" accept=".xlsx,.xls,.csv">
+    <button id="btn-upload">Read file</button>
+  </div>
+  <p class="muted small">The header row is found automatically. Each row needs at least a kit part number and the expected number of boxes.</p>
+</section>
+
+<section class="panel hidden" id="mapping-panel">
+  <h2><span class="step-no">2</span> Match the Excel columns</h2>
+  <p class="muted small" id="mapping-info"></p>
+  <div class="grid cols-4" id="mapping-fields"></div>
+  <h3 style="font-size:14px;margin:16px 0 6px">Preview (first 10 rows)</h3>
+  <div class="table-wrap"><table id="preview-table"><thead></thead><tbody></tbody></table></div>
+  <div class="row" style="margin-top:12px"><button id="btn-import">Import into master data</button></div>
+</section>
+
+<section class="panel">
+  <h2>Master records ({{ rows|length }})</h2>
+  <div class="row" style="margin-bottom:10px"><div class="grow">
+    <input type="search" id="filter" placeholder="Filter by order, kit part, model, batch…"></div></div>
+  <div class="table-wrap">
+    <table id="master-table">
+      <thead><tr><th>Order</th><th>Kit part number</th><th>Model</th><th>Boxes</th><th>Batch</th><th>Material</th><th>Description</th><th>Added</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr data-id="{{ r.id }}">
+          <td class="mono">{{ r.order_number }}</td><td class="mono">{{ r.kit_part_number }}</td><td>{{ r.model_number }}</td>
+          <td>{{ r.expected_box_quantity }}</td><td>{{ r.batch_number }}</td><td>{{ r.material_number }}</td>
+          <td class="small">{{ r.description }}</td><td class="small muted">{{ (r.created_at or '')[:16] }}</td>
+          <td><button class="link" data-delete="{{ r.id }}">Delete</button></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="muted">No master records yet. Upload the master Excel above.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Import history</h2>
+  <table>
+    <thead><tr><th>When</th><th>File</th><th>Rows</th><th>Updated existing</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr><td class="small">{{ (h.created_at or '')[:16] }}</td><td>{{ h.filename }}</td><td>{{ h.record_count }}</td>
+        <td>{{ h.duplicate_count }}</td><td>{{ h.status }}</td></tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No imports yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='master.js') }}"></script>{% endblock %}
