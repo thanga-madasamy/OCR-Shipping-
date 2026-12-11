@@ -299,17 +299,18 @@ function renderResults() {
 }
 
 // ---------- Uploads & manual entry ----------
-async function uploadFile(kind, file) {
-  if (!file) return;
+async function uploadFile(kind, fileOrFiles) {
+  const files = Array.from(fileOrFiles instanceof File ? [fileOrFiles] : fileOrFiles || []);
+  if (!files.length) return false;
   const zone = $(`#box-${kind}`);
   const status = $(`#status-${kind}`);
   const before = status.innerHTML;
   try {
     await ensureSession();
     zone.classList.add("busy");
-    status.innerHTML = `<span class="spinner"></span> Uploading ${esc(file.name)}…`;
+    status.innerHTML = `<span class="spinner"></span> Uploading ${files.length > 1 ? `${files.length} pages` : esc(files[0].name)}…`;
     const form = new FormData();
-    form.append("file", file);
+    files.forEach((f, i) => form.append("file", f, f.name || `page_${i + 1}.jpg`));
     form.append("document_type", kind);
     form.append("session_id", sessionId);
     await api("/api/documents/upload", { method: "POST", body: form });
@@ -318,13 +319,54 @@ async function uploadFile(kind, file) {
     toast(session.documents.some(d => d.document_type === other)
       ? "Both documents uploaded. Now press Read both documents."
       : `${SIDES[kind]} uploaded. Now add the ${SIDES[other].toLowerCase()}.`);
+    return true;
   } catch (err) {
     toast(err.message, true);
     status.innerHTML = before;
+    return false;
   } finally {
     zone.classList.remove("busy");
     $(`#file-${kind}`).value = "";
   }
+}
+
+// ---------- Camera scan (phone / iPad): collect pages, then upload as one document ----------
+const scans = { internal: [], customer: [] };
+
+function renderTray(kind) {
+  const pages = scans[kind];
+  $(`#tray-${kind}`).classList.toggle("hidden", pages.length === 0);
+  $(`#tray-count-${kind}`).textContent = `${pages.length} page${pages.length === 1 ? "" : "s"} scanned`;
+  $(`#thumbs-${kind}`).innerHTML = pages.map((p, i) => `
+    <figure class="scan-thumb">
+      <img src="${p.url}" alt="Scanned page ${i + 1}">
+      <figcaption>Page ${i + 1}</figcaption>
+      <button class="scan-remove" data-kind="${kind}" data-index="${i}" aria-label="Remove page ${i + 1}">${icon("x", 14)}</button>
+    </figure>`).join("");
+}
+
+function addScan(kind, input) {
+  for (const file of input.files) {
+    const name = `${kind}_page_${scans[kind].length + 1}.jpg`;
+    scans[kind].push({ file: new File([file], file.name && file.name !== "image.jpg" ? file.name : name, { type: file.type || "image/jpeg" }),
+                       url: URL.createObjectURL(file) });
+  }
+  input.value = "";
+  renderTray(kind);
+  if (scans[kind].length) toast(`Page ${scans[kind].length} added. Add the next page or press Use these pages.`);
+}
+
+function clearScans(kind) {
+  scans[kind].forEach(p => URL.revokeObjectURL(p.url));
+  scans[kind] = [];
+  renderTray(kind);
+}
+
+async function uploadScans(kind, button) {
+  if (!scans[kind].length) return;
+  await busy(button, "Uploading", async () => {
+    if (await uploadFile(kind, scans[kind].map(p => p.file))) clearScans(kind);
+  });
 }
 
 async function saveManual(kind, button) {
@@ -387,15 +429,25 @@ $("#master-results").addEventListener("change", updateStartButton);
 $("#btn-start").addEventListener("click", e => busy(e.currentTarget, "Saving", useSelectedMasters));
 for (const kind of Object.keys(SIDES)) {
   const zone = $(`#box-${kind}`);
-  $(`#file-${kind}`).addEventListener("change", e => uploadFile(kind, e.currentTarget.files[0]));
+  $(`#file-${kind}`).addEventListener("change", e => uploadFile(kind, e.currentTarget.files));
   zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("dragover"); });
   zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
   zone.addEventListener("drop", e => {
     e.preventDefault();
     zone.classList.remove("dragover");
-    uploadFile(kind, e.dataTransfer.files[0]);
+    uploadFile(kind, e.dataTransfer.files);
+  });
+  $(`#cam-${kind}`).addEventListener("change", e => addScan(kind, e.currentTarget));
+  $(`#thumbs-${kind}`).addEventListener("click", e => {
+    const btn = e.target.closest(".scan-remove");
+    if (!btn) return;
+    const [removed] = scans[kind].splice(Number(btn.dataset.index), 1);
+    URL.revokeObjectURL(removed.url);
+    renderTray(kind);
   });
 }
+$$("[data-scan-upload]").forEach(btn => btn.addEventListener("click", e => uploadScans(btn.dataset.scanUpload, e.currentTarget)));
+$$("[data-scan-clear]").forEach(btn => btn.addEventListener("click", () => clearScans(btn.dataset.scanClear)));
 $$("[data-manual]").forEach(btn => btn.addEventListener("click", e => saveManual(btn.dataset.manual, e.currentTarget)));
 $("#btn-extract").addEventListener("click", e => extract(e.currentTarget));
 $("#btn-verify").addEventListener("click", e => verify(e.currentTarget));

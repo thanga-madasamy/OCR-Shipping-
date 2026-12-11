@@ -16,8 +16,10 @@ OFFLINE_MODE = True
 OCR_ENGINE = "auto"
 LOCALDOC_MODELS = str(MODELS_DIR)
 LOCALDOC_FONT_FILE = os.environ.get("ZF_FONT_FILE")
-HOST = "127.0.0.1"
-PORT = 5000
+# 0.0.0.0 = reachable from iPads / phones on the same Wi-Fi network.
+# Set KBV_HOST=127.0.0.1 to allow this PC only.
+HOST = os.environ.get("KBV_HOST", "0.0.0.0")
+PORT = int(os.environ.get("KBV_PORT", 5000))
 MAX_UPLOAD_MB = 100
 # Master data freshness: operators are alerted when the last master import is older
 # than this (editable on the Master data page; this is the default).

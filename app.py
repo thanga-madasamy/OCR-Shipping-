@@ -23,6 +23,7 @@ from kit_label_service import analyse_workbook
 from reconciliation_service import reconcile, compare_documents
 from report_service import export_reconciliation
 import master_sync
+import scan_service
 
 app = Flask(__name__, template_folder="app/templates", static_folder="app/static")
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_MB * 1024 * 1024
@@ -217,7 +218,25 @@ workbook_id,sheet_id,source_rows_json,source_cells_json,fields_json,review_flags
 
 @app.context_processor
 def inject_ocr_status():
-    return {"ocr_status": OCR.health(), "master_status": master_sync.freshness(), "config": config}
+    return {"ocr_status": OCR.health(), "master_status": master_sync.freshness(), "config": config,
+            "tablet_urls": tablet_urls()}
+
+def tablet_urls():
+    """Addresses an iPad on the same Wi-Fi can open (empty when the app is local-only)."""
+    if config.HOST in ("127.0.0.1", "localhost"):
+        return []
+    import ipaddress, socket
+    addresses = set()
+    try:
+        addresses.update(socket.gethostbyname_ex(socket.gethostname())[2])
+    except OSError:
+        pass
+    urls = []
+    for address in sorted(addresses):
+        ip = ipaddress.ip_address(address)
+        if ip.version == 4 and ip.is_private and not ip.is_loopback and not ip.is_link_local:
+            urls.append(f"http://{address}:{config.PORT}")
+    return urls
 
 @app.after_request
 def security_headers(response):
@@ -611,23 +630,47 @@ def import_master():
 
 @app.post("/api/documents/upload")
 def upload_document():
-    file = request.files.get("file")
+    # One file = a normal upload. Several files (camera pages, or several files picked at
+    # once) are joined into one multi-page PDF so the document is read as a whole.
+    files = [f for f in request.files.getlist("file") if f and f.filename]
     document_type = request.form.get("document_type")
     try:
         session_id = int(request.form.get("session_id", "0"))
     except ValueError:
         session_id = 0
-    if not file or document_type not in ("internal", "customer"):
+    if not files or document_type not in ("internal", "customer"):
         return jsonify({"error": "File and document type are required"}), 400
+    if len(files) > 40:
+        return jsonify({"error": "Too many pages: at most 40 per document."}), 400
     if not session_or_404(session_id):
         return jsonify({"error": "Invalid verification session"}), 404
-    filename = secure_filename(file.filename)
-    ext = Path(filename).suffix.lower()
-    if ext not in (".pdf", ".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp"):
-        return jsonify({"error": "Supported formats: PDF, JPG, JPEG, PNG, TIFF, BMP and WEBP"}), 400
-    path = config.UPLOAD_DIR / f"{uuid.uuid4().hex}_{filename}"
-    file.save(path)
+    allowed = (".pdf",) + scan_service.IMAGE_EXTS
+    for f in files:
+        if Path(secure_filename(f.filename) or "x").suffix.lower() not in allowed:
+            return jsonify({"error": "Supported formats: PDF, JPG, JPEG, PNG, TIFF, BMP and WEBP"}), 400
     page_count = 1
+    if len(files) > 1:
+        filename = scan_service.scan_filename(len(files))
+        ext = ".pdf"
+        path = config.UPLOAD_DIR / f"{uuid.uuid4().hex}_{filename}"
+        try:
+            scan_service.build_scan_pdf([(f.filename, f.read()) for f in files], path)
+        except Exception as exc:
+            path.unlink(missing_ok=True)
+            return jsonify({"error": f"Could not combine the pages: {exc}"}), 422
+    else:
+        file = files[0]
+        filename = secure_filename(file.filename)
+        ext = Path(filename).suffix.lower()
+        path = config.UPLOAD_DIR / f"{uuid.uuid4().hex}_{filename}"
+        data = file.read()
+        if ext in (".jpg", ".jpeg", ".png", ".webp") and scan_service.needs_normalizing(data):
+            # camera photo: store it upright and at a sensible size
+            data = scan_service.normalize_photo(data)[0]
+            filename = Path(filename).stem + ".jpg"
+            ext = ".jpg"
+            path = config.UPLOAD_DIR / f"{uuid.uuid4().hex}_{filename}"
+        path.write_bytes(data)
     try:
         if ext == ".pdf":
             doc = fitz.open(path)
@@ -1159,4 +1202,6 @@ def system_page():
 
 if __name__ == "__main__":
     master_sync.start_scheduler()
+    for url in tablet_urls():
+        print(f" * iPad / tablet on the same Wi-Fi: open {url}")
     app.run(host=config.HOST, port=config.PORT, debug=False)

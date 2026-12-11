@@ -16,4 +16,23 @@
     </div>
   </div>
 </section>
+<section class="card">
+  <div class="card-head"><div><h2>{{ icon("camera", 18) }} Use on iPad / tablet</h2>
+    <p>Operators can scan documents with the iPad camera. The iPad must be on the same Wi-Fi as this PC.</p></div></div>
+  <div class="card-body">
+    {% if tablet_urls %}
+    <div class="dl">
+      <div class="k">Open on the iPad</div>
+      <div>{% for url in tablet_urls %}<div class="mono" style="font-size:18px;font-weight:700">{{ url }}</div>{% endfor %}</div>
+      <div class="k">How</div>
+      <div>Type the address in Safari, then tap <b>Share → Add to Home Screen</b> to get a KitVerify icon.
+        On the Verify page use <b>Scan with camera</b> for each page of a document.</div>
+      <div class="k">If it does not open</div>
+      <div>Allow Python in Windows Firewall for <b>Private networks</b> (Windows asks the first time the app starts), and check both devices are on the same Wi-Fi.</div>
+    </div>
+    {% else %}
+    <p class="muted" style="margin:0">The app is set to this PC only (<span class="mono">KBV_HOST=127.0.0.1</span>). Start it without that setting to allow iPads on the Wi-Fi.</p>
+    {% endif %}
+  </div>
+</section>
 {% endblock %}

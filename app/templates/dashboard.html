@@ -52,11 +52,25 @@
       <div class="doc-col">
         <h3>{{ icon("file", 16) }} {{ title }}</h3>
         <label class="dropzone" id="box-{{ kind }}" data-kind="{{ kind }}">
-          <input type="file" id="file-{{ kind }}" accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,image/*" capture="environment" aria-label="{{ title }}">
+          <input type="file" id="file-{{ kind }}" accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,image/*" multiple aria-label="{{ title }}">
           <div class="dz-icon">{{ icon("upload", 22) }}</div>
           <div class="dz-title">{{ hint }}</div>
-          <div class="dz-hint" id="status-{{ kind }}"><b>Click to browse</b> or drag a file here · PDF, JPG, PNG, TIFF</div>
+          <div class="dz-hint" id="status-{{ kind }}"><b>Tap to choose a file</b> or drag it here · PDF, JPG, PNG, TIFF</div>
         </label>
+        <div class="scan-row">
+          <span class="scan-or">or</span>
+          <label class="btn scan-btn" for="cam-{{ kind }}">{{ icon("camera", 18) }} Scan with camera</label>
+          <input type="file" id="cam-{{ kind }}" class="visually-hidden" accept="image/*" capture="environment" aria-label="Scan {{ title|lower }} with camera">
+        </div>
+        <div class="scan-tray hidden" id="tray-{{ kind }}" aria-live="polite">
+          <div class="scan-tray-head"><b id="tray-count-{{ kind }}">0 pages</b><span class="small muted">Photograph every page, then upload them as one document.</span></div>
+          <div class="scan-thumbs" id="thumbs-{{ kind }}"></div>
+          <div class="scan-actions">
+            <label class="btn secondary" for="cam-{{ kind }}">{{ icon("plus", 16) }} Add page</label>
+            <button class="success" data-scan-upload="{{ kind }}">{{ icon("upload", 16) }} Use these pages</button>
+            <button class="ghost" data-scan-clear="{{ kind }}">Discard</button>
+          </div>
+        </div>
         <details class="manual">
           <summary>{{ icon("edit", 14) }} Scan not readable? Enter box numbers manually</summary>
           <div class="manual-body">

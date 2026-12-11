@@ -10,6 +10,8 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 echo Starting Kit Box Verification on http://127.0.0.1:5000
+echo iPads on the same Wi-Fi can use the address shown below (also on the System page).
+echo If Windows Firewall asks, allow access on Private networks.
 start "" http://127.0.0.1:5000
 ".venv\Scripts\python.exe" app.py
 goto :eof
